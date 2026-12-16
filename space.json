@@ -1,0 +1,8 @@
+{
+  "description": "A Meowdoku-style cat logic puzzle game space where the user places cats on a colored-region board and can customize cuter and more mature cat patterns.",
+  "entry": "client/dist/index.html",
+  "name": "貓咪數獨",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "mao-mi-shu-du"
+}
