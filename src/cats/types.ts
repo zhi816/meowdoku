@@ -1,42 +1,37 @@
+export type Species = "cat" | "dog" | "bunny" | "bear" | "hamster" | "panda" | "frog";
 export type Face = "mochi" | "classic" | "slender" | "fluffy";
 export type Ears = "pointy" | "round" | "fold" | "tufted";
-export type Pattern =
-  | "solid"
-  | "tabby"
-  | "tuxedo"
-  | "calico"
-  | "point"
-  | "cap"
-  | "patch"
-  | "hearts"
-  | "stars";
-export type Eyes = "sparkle" | "gem" | "almond" | "happy" | "sleepy" | "wink";
+export type Pose = "sit" | "loaf" | "lie" | "stretch";
+export type Pattern = "solid" | "tabby" | "tuxedo" | "bicolor" | "calico" | "point" | "cap" | "patch";
+export type Eyes = "dot" | "bean" | "line" | "happy" | "sleepy" | "wink";
 export type Mouth = "omega" | "smile" | "tiny" | "open" | "fang";
 export type Accessory =
   | "none"
-  | "bow"
-  | "flower"
-  | "leaf"
   | "bell"
-  | "glasses"
-  | "bowtie"
   | "scarf"
+  | "bowtie"
+  | "bow"
+  | "leaf"
+  | "flower"
+  | "glasses"
   | "beret"
   | "headphones"
-  | "pearls"
-  | "monocle"
   | "crown"
-  | "tiara"
   | "witch";
 
 export interface CatStyle {
   id: string;
   name: string;
+  /** cats by default; a few other doodle animals can join the quilt */
+  species: Species;
   face: Face;
   ears: Ears;
-  /** 0 = baby-round and wide-eyed, 100 = grown-up and elegant */
+  /** how the cat sits when shown whole */
+  pose: Pose;
+  /** 0 = round baby proportions, 100 = slimmer grown-up proportions */
   maturity: number;
   fur: string;
+  /** chest / chin colour for tuxedo and bicolour coats */
   muzzle: string;
   pattern: Pattern;
   patternColor: string;
@@ -47,8 +42,10 @@ export interface CatStyle {
   /** second eye colour; equal to eyeColor unless odd-eyed */
   eyeColor2: string;
   mouth: Mouth;
+  /** kept for saved cats; not drawn in the doodle style */
   nose: string;
   blush: boolean;
+  /** kept for saved cats; not drawn in the doodle style */
   lashes: boolean;
   accessory: Accessory;
   accColor: string;

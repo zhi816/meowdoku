@@ -3,7 +3,7 @@
  * player owns lives here: progress, daily streak, their cats and settings.
  */
 import { useSyncExternalStore } from "react";
-import { DEFAULT_CAT, PRESETS, presetToStyle } from "../cats/presets";
+import { DEFAULT_CAT, PRESETS, migrateCat, presetToStyle } from "../cats/presets";
 import type { CatStyle } from "../cats/types";
 
 export interface LevelResult {
@@ -74,7 +74,7 @@ function load(): State {
       ...base,
       ...s,
       settings: { ...base.settings, ...s.settings },
-      cats: s.cats?.length ? s.cats : base.cats,
+      cats: s.cats?.length ? s.cats.map(migrateCat) : base.cats,
     };
   } catch {
     return initial();

@@ -68,7 +68,7 @@ describe("app smoke test", () => {
   it("opens the studio and every tab, edits a cat and plays today's daily", async () => {
     render(<App />);
     fireEvent.click(within(screen.getByRole("navigation")).getByText("貓咪"));
-    for (const t of ["範本", "臉型", "毛色", "花紋", "眼睛", "表情", "配件"]) {
+    for (const t of ["範本", "動物", "臉型", "毛色", "花紋", "表情", "配件"]) {
       fireEvent.click(screen.getByRole("tab", { name: t }));
       for (const b of Array.from(document.querySelectorAll(".panel button:not([disabled])")).slice(0, 4)) fireEvent.click(b);
     }

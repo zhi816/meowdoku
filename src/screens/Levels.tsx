@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, StarIcon } from "../components/Icon";
 import { Segmented } from "../components/ui";
-import { CHAPTERS, TOTAL_LEVELS } from "../data/chapters";
+import { CatArt } from "../cats/CatArt";
+import { CHAPTERS, TOTAL_LEVELS, hostOf } from "../data/chapters";
 import type { GameRef } from "../data/puzzles";
 import { useStore } from "../state/store";
 
@@ -54,7 +55,9 @@ export function Levels({ play }: { play: (g: GameRef) => void }) {
         return (
           <section key={ch.id} className={`chapter ${chapterLocked ? "locked" : ""}`}>
             <div className="chapter-head">
-              <span className="ch-emoji">{ch.emoji}</span>
+              <span className="ch-emoji">
+                <CatArt cat={hostOf(ch)} />
+              </span>
               <div>
                 <h3>{ch.name}</h3>
                 <span className="muted small">

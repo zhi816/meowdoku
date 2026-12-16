@@ -554,7 +554,7 @@ function Confetti() {
         delay: (i % 9) * 70,
         dur: 1100 + ((i * 53) % 700),
         kind: i % 3,
-        hue: ["#f48fb1", "#f6c443", "#8fc4b4", "#b48cf0", "#f6a04d"][i % 5],
+        hue: ["#e9b44c", "#d9573b", "#8fa58a", "#6f8fa8", "#2b2622"][i % 5],
         rot: (i * 47) % 360,
       })),
     [],
@@ -565,10 +565,8 @@ function Confetti() {
         <span
           key={i}
           className={`bit k${b.kind}`}
-          style={{ left: `${b.left}%`, animationDelay: `${b.delay}ms`, animationDuration: `${b.dur}ms`, color: b.hue, transform: `rotate(${b.rot}deg)` }}
-        >
-          {b.kind === 0 ? "♥" : b.kind === 1 ? "✦" : "●"}
-        </span>
+          style={{ left: `${b.left}%`, animationDelay: `${b.delay}ms`, animationDuration: `${b.dur}ms`, background: b.hue, transform: `rotate(${b.rot}deg)` }}
+        />
       ))}
     </div>
   );

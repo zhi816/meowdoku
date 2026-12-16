@@ -1,20 +1,23 @@
 /** Six chapters, each a cosy spot where the cats nap on a new quilt. */
+import { PRESETS } from "../cats/presets";
+import type { CatStyle } from "../cats/types";
 export interface Chapter {
   id: number;
   name: string;
   en: string;
   size: number;
   count: number;
-  emoji: string;
+  /** preset id of the animal that hosts this chapter */
+  host: string;
 }
 
 export const CHAPTERS: Chapter[] = [
-  { id: 0, name: "毛線球", en: "Yarn Ball", size: 5, count: 12, emoji: "🧶" },
-  { id: 1, name: "紙箱", en: "Cardboard Box", size: 6, count: 15, emoji: "📦" },
-  { id: 2, name: "窗台", en: "Sunny Sill", size: 7, count: 15, emoji: "🪴" },
-  { id: 3, name: "暖被桌", en: "Kotatsu", size: 8, count: 18, emoji: "🍊" },
-  { id: 4, name: "屋頂", en: "Rooftop", size: 9, count: 15, emoji: "🌙" },
-  { id: 5, name: "銀河", en: "Milky Way", size: 10, count: 15, emoji: "✨" },
+  { id: 0, name: "毛線球", en: "Yarn Ball", size: 5, count: 12, host: "mochi" },
+  { id: 1, name: "紙箱", en: "Cardboard Box", size: 6, count: 15, host: "mikan" },
+  { id: 2, name: "窗台", en: "Sunny Sill", size: 7, count: 15, host: "hui" },
+  { id: 3, name: "暖被桌", en: "Kotatsu", size: 8, count: 18, host: "sanhua" },
+  { id: 4, name: "屋頂", en: "Rooftop", size: 9, count: 15, host: "kuro" },
+  { id: 5, name: "銀河", en: "Milky Way", size: 10, count: 15, host: "panda" },
 ];
 
 export const TOTAL_LEVELS = CHAPTERS.reduce((a, c) => a + c.count, 0);
@@ -36,4 +39,8 @@ export function wantedDifficulty(index: number, count: number): number[] {
   if (t < 0.6) return [2, 3];
   if (t < 0.85) return [3];
   return [4, 3];
+}
+
+export function hostOf(ch: Chapter): CatStyle {
+  return PRESETS.find((p) => p.id === ch.host) ?? PRESETS[0]!;
 }

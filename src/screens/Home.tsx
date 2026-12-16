@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { CatArt } from "../cats/CatArt";
 import { Icon, StarIcon } from "../components/Icon";
-import { CHAPTERS, TOTAL_LEVELS, chapterOf } from "../data/chapters";
+import { CHAPTERS, TOTAL_LEVELS, chapterOf, hostOf } from "../data/chapters";
 import { dailySize, type GameRef } from "../data/puzzles";
 import { dailyStreak, dateKey, mainCat, totalStars, useStore } from "../state/store";
 import { Logo } from "./Logo";
@@ -64,7 +64,7 @@ export function Home({ play, goCats, goLevels }: { play: (g: GameRef) => void; g
         <span className="cta-text">
           <b>{resumeLevel ? "繼續" : allDone ? "重玩" : next === 0 ? "開始遊戲" : "下一關"} · 第 {Number(target) + 1} 關</b>
           <small>
-            {targetInfo.chapter.emoji} {targetInfo.chapter.name} · {targetInfo.chapter.size}×{targetInfo.chapter.size}
+            {targetInfo.chapter.name} · {targetInfo.chapter.size}×{targetInfo.chapter.size}
           </small>
         </span>
         <Icon name="chevron" size={20} />
@@ -124,7 +124,7 @@ export function Home({ play, goCats, goLevels }: { play: (g: GameRef) => void; g
             const locked = start > next;
             return (
               <button key={ch.id} className={`chip-card ${locked ? "locked" : ""} ${cur.chapter.id === ch.id ? "current" : ""}`} onClick={goLevels}>
-                <span className="cc-emoji">{locked ? <Icon name="lock" size={18} /> : ch.emoji}</span>
+                <span className="cc-emoji">{locked ? <Icon name="lock" size={18} /> : <CatArt cat={hostOf(ch)} />}</span>
                 <span className="cc-name">{ch.name}</span>
                 <span className="cc-size">{ch.size}×{ch.size}</span>
                 <span className="bar">

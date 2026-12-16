@@ -72,7 +72,6 @@ export function HeartIcon({ full = true, size = 22 }: { full?: boolean; size?: n
         strokeWidth={1.4}
         strokeLinejoin="round"
       />
-      {full && <ellipse cx="8.6" cy="10.2" rx="1.6" ry="1.1" fill="#fff" opacity="0.6" transform="rotate(-30 8.6 10.2)" />}
     </svg>
   );
 }
