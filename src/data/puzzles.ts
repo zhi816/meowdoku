@@ -16,10 +16,10 @@ export function gameKey(g: GameRef): string {
   return `${g.kind}:${g.id}`;
 }
 
-/** Board size for a daily puzzle: gentle Monday, big weekend. */
+/** Board size for a daily puzzle: 7×7 Monday, 8×8 midweek, 9×9 Friday to Sunday. */
 export function dailySize(date: string): number {
   const dow = new Date(`${date}T12:00:00`).getDay();
-  return [9, 6, 7, 7, 8, 8, 9][dow]!;
+  return [9, 7, 8, 8, 8, 9, 9][dow]!;
 }
 
 const cache = new Map<string, Puzzle>();

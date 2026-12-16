@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buzz, sfx } from "../audio";
 import { CatArt } from "../cats/CatArt";
 import { MOOD_POSES } from "../cats/poses";
-import { ACCESSORY_NAMES, ACCESSORY_UNLOCK, PRESETS } from "../cats/presets";
+import { ACCESSORY_NAMES, ACCESSORY_UNLOCK, POSE_NAMES, PRESETS, SPECIES_NAMES } from "../cats/presets";
 import { Board } from "../components/Board";
 import { HeartIcon, Icon, StarIcon } from "../components/Icon";
 import { Sheet, Toggle, formatTime } from "../components/ui";
@@ -10,6 +10,7 @@ import { TOTAL_LEVELS } from "../data/chapters";
 import { DIFFICULTY_NAMES, gameKey, loadPuzzle, title, type GameRef } from "../data/puzzles";
 import { applyStep, makeSolver, newGrid, nextStep, shadowOf } from "../engine/solver";
 import { CAT, CROSS, EMPTY, type Mark } from "../engine/types";
+import { modelFor, parseSticker } from "../state/stickers";
 import { getState, mainCat, recordResult, setState, totalStars, updateSettings, useStore } from "../state/store";
 import { HowTo } from "./HowTo";
 
@@ -53,6 +54,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
   const [menu, setMenu] = useState(false);
   const [howto, setHowto] = useState(!getState().settings.tutorialDone);
   const [unlocks, setUnlocks] = useState<Unlock[]>([]);
+  const [earned, setEarned] = useState<string[]>([]);
   const [shake, setShake] = useState(false);
   const [lostHeart, setLostHeart] = useState(-1);
   // the main cat's mood beside the board: idle poses, plus short reactions
@@ -118,7 +120,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
       const before = totalStars(getState());
       const stars = Math.max(1, heartsRef.current);
       if (game.kind === "practice") setState((s) => ({ ...s, saved: null }));
-      else recordResult(game.kind === "daily" ? "daily" : "levels", game.id, stars, seconds);
+      else setEarned(recordResult(game.kind === "daily" ? "daily" : "levels", game.id, stars, seconds));
       const after = totalStars(getState());
       const got: Unlock[] = [];
       for (const p of PRESETS) if (p.unlock > before && p.unlock <= after) got.push({ kind: "cat", name: p.name });
@@ -534,6 +536,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
               <b>{hintsUsed}</b>
             </div>
           </div>
+          {earned.length > 0 && <NewStickers ids={earned} />}
           {unlocks.length > 0 && (
             <div className="unlock-banner">
               <Icon name="sparkle" size={18} />
@@ -574,6 +577,29 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
           </button>
         </div>
       </Sheet>
+    </div>
+  );
+}
+
+function NewStickers({ ids }: { ids: string[] }) {
+  const cats = useStore((s) => s.cats);
+  const main = useStore(mainCat);
+  return (
+    <div className="new-stickers">
+      <div className="ns-label">得到新貼紙！</div>
+      <div className="ns-row">
+        {ids.map((id, i) => {
+          const { species, pose } = parseSticker(id);
+          return (
+            <div key={id} className="ns" style={{ animationDelay: `${700 + i * 260}ms`, ["--rot" as string]: `${i % 2 ? 5 : -6}deg` }}>
+              <span className="sticker-art">
+                <CatArt cat={modelFor(cats, main, species)} variant="full" pose={pose} />
+              </span>
+              <b>{SPECIES_NAMES[species]}・{POSE_NAMES[pose]}</b>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -196,7 +196,7 @@ export function Board(p: BoardProps) {
   return (
     <div
       ref={ref}
-      className={`board ${p.won ? "won" : ""} ${p.className ?? ""}`}
+      className={`board ${p.n >= 9 ? "dense" : ""} ${p.won ? "won" : ""} ${p.className ?? ""}`}
       style={{ ["--n" as string]: p.n }}
       {...handlers}
       role={p.interactive ? "grid" : undefined}

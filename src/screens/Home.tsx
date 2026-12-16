@@ -3,12 +3,13 @@ import { CatArt } from "../cats/CatArt";
 import { Icon, StarIcon } from "../components/Icon";
 import { CHAPTERS, TOTAL_LEVELS, chapterOf, hostOf } from "../data/chapters";
 import { dailySize, type GameRef } from "../data/puzzles";
+import { STICKER_TOTAL, modelFor, parseSticker } from "../state/stickers";
 import { dailyStreak, dateKey, mainCat, totalStars, useStore } from "../state/store";
 import { Logo } from "./Logo";
 
 const GREETINGS = ["今天也一起拼拼看吧！", "我幫你暖好被窩了～", "要不要來動動腦？", "喵！今天的拼布好可愛", "先摸摸我再開始嘛"];
 
-export function Home({ play, goCats, goLevels }: { play: (g: GameRef) => void; goCats: () => void; goLevels: () => void }) {
+export function Home({ play, goCats, goLevels, goAlbum }: { play: (g: GameRef) => void; goCats: () => void; goLevels: () => void; goAlbum: () => void }) {
   const state = useStore((s) => s);
   const cat = mainCat(state);
   const stars = totalStars(state);
@@ -108,6 +109,34 @@ export function Home({ play, goCats, goLevels }: { play: (g: GameRef) => void; g
           </button>
         )}
       </section>
+
+      <button className="album-card" onClick={goAlbum}>
+        <span className="ac-head">
+          <b>貼紙冊</b>
+          <span>
+            {state.stickers.length} / {STICKER_TOTAL}
+            {state.newStickers.length > 0 && <i className="ac-new">{state.newStickers.length} 張新的</i>}
+          </span>
+        </span>
+        <span className="ac-row">
+          {state.stickers
+            .slice(-4)
+            .reverse()
+            .map((id, i) => {
+              const { species, pose } = parseSticker(id);
+              return (
+                <span key={id} className="ac-sticker" style={{ ["--rot" as string]: `${[-6, 4, -3, 6][i]}deg` }}>
+                  <CatArt cat={modelFor(state.cats, cat, species)} variant="full" pose={pose} fx={false} />
+                </span>
+              );
+            })}
+          {Array.from({ length: Math.max(1, 4 - state.stickers.length) }, (_, i) => (
+            <span key={`q${i}`} className="ac-sticker ac-empty">
+              ?
+            </span>
+          ))}
+        </span>
+      </button>
 
       <section className="chapters-strip">
         <div className="section-head">

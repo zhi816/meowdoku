@@ -5,6 +5,8 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_CAT, PRESETS, migrateCat, presetToStyle } from "../cats/presets";
 import type { CatStyle } from "../cats/types";
+import { CHAPTERS, OLD_COUNTS } from "../data/chapters";
+import { grant, stickersFor } from "./stickers";
 
 export interface LevelResult {
   stars: number;
@@ -39,6 +41,12 @@ export interface State {
   settings: Settings;
   saved: SavedGame | null;
   seenUnlocks: number;
+  /** pose stickers owned, oldest first ("species:pose") */
+  stickers: string[];
+  /** stickers not yet looked at in the album */
+  newStickers: string[];
+  /** level numbering version: 2 = chapters rebalanced toward big boards */
+  layout: number;
 }
 
 const KEY = "purrquilt.v1";
@@ -61,6 +69,9 @@ function initial(): State {
     },
     saved: null,
     seenUnlocks: 0,
+    stickers: [],
+    newStickers: [],
+    layout: 2,
   };
 }
 
@@ -70,15 +81,48 @@ function load(): State {
     if (!raw) return initial();
     const s = JSON.parse(raw) as State;
     const base = initial();
-    return {
+    const out: State = {
       ...base,
       ...s,
       settings: { ...base.settings, ...s.settings },
       cats: s.cats?.length ? s.cats.map(migrateCat) : base.cats,
+      newStickers: s.newStickers ?? [],
+      layout: 2,
     };
+    if ((s.layout ?? 1) < 2) {
+      out.levels = remapLevels(s.levels ?? {});
+      if (out.saved?.key.startsWith("level:")) out.saved = null;
+    }
+    if (!Array.isArray(s.stickers)) {
+      // saves from before the album: hand out what past clears would have earned
+      const prefer = mainCat(out).species;
+      let got: string[] = [];
+      for (const [k, r] of Object.entries(out.levels)) got = got.concat(grant(got, prefer, `level:${k}`, stickersFor(undefined, r.stars)));
+      for (const k of Object.keys(out.daily)) got = got.concat(grant(got, prefer, `daily:${k}`, 1));
+      out.stickers = got;
+      out.newStickers = got.slice(-6);
+    }
+    return out;
   } catch {
     return initial();
   }
+}
+
+/** Old level numbers → new ones; a board keeps its place inside its chapter. */
+export function remapLevels(old: Record<string, LevelResult>): Record<string, LevelResult> {
+  const out: Record<string, LevelResult> = {};
+  let oldStart = 0;
+  let newStart = 0;
+  CHAPTERS.forEach((ch, c) => {
+    const oc = OLD_COUNTS[c] ?? 0;
+    for (let i = 0; i < Math.min(oc, ch.count); i++) {
+      const r = old[String(oldStart + i)];
+      if (r) out[String(newStart + i)] = r;
+    }
+    oldStart += oc;
+    newStart += ch.count;
+  });
+  return out;
 }
 
 function storage(): Storage | null {
@@ -129,15 +173,30 @@ export function mainCat(s: State): CatStyle {
   return s.cats.find((c) => c.id === s.mainCat) ?? s.cats[0] ?? DEFAULT_CAT;
 }
 
-export function recordResult(kind: "levels" | "daily", key: string, stars: number, seconds: number) {
+/** Saves a clear and returns the stickers it earned. */
+export function recordResult(kind: "levels" | "daily", key: string, stars: number, seconds: number): string[] {
+  let earned: string[] = [];
   setState((s) => {
     const prev = s[kind][key];
     const next: LevelResult = {
       stars: Math.max(prev?.stars ?? 0, stars),
       best: prev ? Math.min(prev.best, seconds) : seconds,
     };
-    return { ...s, [kind]: { ...s[kind], [key]: next }, saved: s.saved?.key === key ? null : s.saved };
+    const count = kind === "daily" ? (prev ? 0 : 1) : stickersFor(prev?.stars, stars);
+    earned = grant(s.stickers, mainCat(s).species, `${kind === "daily" ? "daily" : "level"}:${key}`, count);
+    return {
+      ...s,
+      [kind]: { ...s[kind], [key]: next },
+      saved: s.saved?.key === key ? null : s.saved,
+      stickers: [...s.stickers, ...earned],
+      newStickers: [...s.newStickers, ...earned],
+    };
   });
+  return earned;
+}
+
+export function seeStickers() {
+  setState((s) => (s.newStickers.length ? { ...s, newStickers: [] } : s));
 }
 
 export function updateSettings(p: Partial<Settings>) {
@@ -145,7 +204,7 @@ export function updateSettings(p: Partial<Settings>) {
 }
 
 export function resetProgress() {
-  setState((s) => ({ ...initial(), cats: s.cats, mainCat: s.mainCat, settings: s.settings }));
+  setState((s) => ({ ...initial(), cats: s.cats, mainCat: s.mainCat, settings: s.settings, stickers: s.stickers }));
 }
 
 export function dailyStreak(s: State, today: string): number {

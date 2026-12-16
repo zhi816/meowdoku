@@ -12,13 +12,16 @@ export interface Chapter {
 }
 
 export const CHAPTERS: Chapter[] = [
-  { id: 0, name: "毛線球", en: "Yarn Ball", size: 5, count: 12, host: "mochi" },
-  { id: 1, name: "紙箱", en: "Cardboard Box", size: 6, count: 15, host: "mikan" },
-  { id: 2, name: "窗台", en: "Sunny Sill", size: 7, count: 15, host: "hui" },
-  { id: 3, name: "暖被桌", en: "Kotatsu", size: 8, count: 18, host: "sanhua" },
-  { id: 4, name: "屋頂", en: "Rooftop", size: 9, count: 15, host: "kuro" },
+  { id: 0, name: "毛線球", en: "Yarn Ball", size: 5, count: 8, host: "mochi" },
+  { id: 1, name: "紙箱", en: "Cardboard Box", size: 6, count: 10, host: "mikan" },
+  { id: 2, name: "窗台", en: "Sunny Sill", size: 7, count: 12, host: "hui" },
+  { id: 3, name: "暖被桌", en: "Kotatsu", size: 8, count: 25, host: "sanhua" },
+  { id: 4, name: "屋頂", en: "Rooftop", size: 9, count: 20, host: "kuro" },
   { id: 5, name: "銀河", en: "Milky Way", size: 10, count: 15, host: "panda" },
 ];
+
+/** Chapter lengths before the Dec 2026 rebalance, for moving old saves. */
+export const OLD_COUNTS = [12, 15, 15, 18, 15, 15];
 
 export const TOTAL_LEVELS = CHAPTERS.reduce((a, c) => a + c.count, 0);
 

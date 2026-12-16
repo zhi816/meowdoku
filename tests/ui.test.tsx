@@ -40,7 +40,7 @@ describe("app smoke test", () => {
   it("walks every tab, plays level 1 to a win and costs a heart on a wrong cat", async () => {
     render(<App />);
     expect(screen.getAllByText(/貓咪拼布/).length).toBeGreaterThan(0);
-    for (const label of ["關卡", "貓咪", "設定", "首頁"]) {
+    for (const label of ["關卡", "貼紙", "貓咪", "設定", "首頁"]) {
       fireEvent.click(within(screen.getByRole("navigation")).getByText(label));
     }
     fireEvent.click(screen.getByText(/開始遊戲/));
@@ -60,9 +60,19 @@ describe("app smoke test", () => {
     for (let r = 0; r < n; r++) act(() => tapCell(n, r * n + p.solution[r]!));
     expect(document.querySelectorAll(".cell .token").length).toBe(n);
     expect(await screen.findByText(/下一關/, {}, { timeout: 2500 })).toBeTruthy();
+    // a first clear earns a pose sticker, shown on the result sheet
+    expect(screen.getByText("得到新貼紙！")).toBeTruthy();
     // progress was saved with 2 stars
     const saved = JSON.parse(localStorage.getItem("purrquilt.v1")!);
     expect(JSON.stringify(saved.levels)).toContain("2");
+    expect(saved.stickers.length).toBe(1);
+    // the album shows it as new, with a badge on the tab
+    fireEvent.click(screen.getByText(/回關卡列表/));
+    expect(document.querySelector(".tab-badge")?.textContent).toBe("1");
+    fireEvent.click(within(screen.getByRole("navigation")).getByText("貼紙"));
+    expect(screen.getByText(/已收集 1 \/ 336 張/)).toBeTruthy();
+    expect(document.querySelectorAll(".slot.got").length).toBe(1);
+    expect(document.querySelector(".tab-badge")).toBeNull();
   });
 
   it("opens the studio and every tab, edits a cat and plays today's daily", async () => {

@@ -26,6 +26,7 @@ const PATHS: Record<string, string> = {
   cross: "M7 7l10 10M17 7L7 17",
   chevron: "M9 5l7 7-7 7",
   edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  sticker: "M5 4h14a1 1 0 011 1v9l-6 6H5a1 1 0 01-1-1V5a1 1 0 011-1zM14 20v-5a1 1 0 011-1h5M9 10h.01M15 10h.01M9.5 13.5c1.4 1 3.6 1 5 0",
   crown: "M4 18h16M5 16l-1-9 5 4 3-6 3 6 5-4-1 9z",
 };
 
