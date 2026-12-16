@@ -4,24 +4,24 @@
  */
 import { memo, useMemo, useRef, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { CatArt } from "../cats/CatArt";
-import type { CatStyle } from "../cats/types";
+import type { CatStyle, Expr } from "../cats/types";
 import { CAT, CROSS, type Mark } from "../engine/types";
 
 export const FABRICS = [
-  { bg: "#f7b9c6", ink: "#c9637c" }, // strawberry
-  { bg: "#f8c6ab", ink: "#c97a52" }, // coral
-  { bg: "#f8d899", ink: "#bf8f2e" }, // apricot
-  { bg: "#efe59b", ink: "#a99b2c" }, // butter
-  { bg: "#cfe3a6", ink: "#7a9a45" }, // matcha
-  { bg: "#aedcc8", ink: "#4f9a7c" }, // mint
-  { bg: "#b0d6ef", ink: "#4d8fbd" }, // sky
-  { bg: "#c0c6f2", ink: "#6570c4" }, // periwinkle
-  { bg: "#d9c0ee", ink: "#8f63bd" }, // lilac
-  { bg: "#ecc0de", ink: "#b35f97" }, // mauve
+  { bg: "#e8d3a9", ink: "#9c7d4c" }, // sand
+  { bg: "#b9c8a5", ink: "#5f7a4d" }, // sage
+  { bg: "#b7cad6", ink: "#56768d" }, // sky
+  { bg: "#dca88e", ink: "#9a5a40" }, // clay
+  { bg: "#f0d77e", ink: "#a88a24" }, // butter
+  { bg: "#a9afbd", ink: "#545c6d" }, // slate
+  { bg: "#9fc0b9", ink: "#47766d" }, // teal grey
+  { bg: "#ece3d2", ink: "#978868" }, // oat
+  { bg: "#c7c08a", ink: "#77723a" }, // olive
+  { bg: "#c4b6c9", ink: "#6f5f77" }, // heather
 ];
 
-type Texture = "dots" | "gingham" | "stripes" | "hearts" | "plaid";
-const TEXTURE_OF: Texture[] = ["dots", "gingham", "stripes", "hearts", "plaid", "dots", "stripes", "gingham", "plaid", "hearts"];
+type Texture = "dots" | "gingham" | "stripes" | "ticks" | "plaid";
+const TEXTURE_OF: Texture[] = ["dots", "gingham", "stripes", "ticks", "plaid", "dots", "stripes", "gingham", "plaid", "ticks"];
 
 function TextureDefs({ uid }: { uid: string }) {
   return (
@@ -51,14 +51,10 @@ function TextureDefs({ uid }: { uid: string }) {
                 <rect width={0.06} height={0.2} fill={ink} opacity={0.2} />
               </pattern>
             );
-          case "hearts":
+          case "ticks":
             return (
               <pattern key={k} id={id} width={0.33} height={0.33} patternUnits="userSpaceOnUse">
-                <path
-                  d="M0.1,0.14 C0.06,0.1 0.07,0.06 0.1,0.075 C0.13,0.06 0.14,0.1 0.1,0.14Z M0.26,0.3 C0.22,0.26 0.23,0.22 0.26,0.235 C0.29,0.22 0.3,0.26 0.26,0.3Z"
-                  fill={ink}
-                  opacity={0.32}
-                />
+                <path d="M0.06,0.1 l0.07,-0.03 M0.22,0.27 l0.07,-0.03" stroke={ink} strokeWidth={0.025} strokeLinecap="round" opacity={0.4} />
               </pattern>
             );
           default:
@@ -75,7 +71,7 @@ function TextureDefs({ uid }: { uid: string }) {
   );
 }
 
-const Quilt = memo(function Quilt({ n, regions, colors, uid }: { n: number; regions: number[]; colors: number[]; uid: string }) {
+export const Quilt = memo(function Quilt({ n, regions, colors, uid }: { n: number; regions: number[]; colors: number[]; uid: string }) {
   const parts = useMemo(() => {
     const cells: ReactNode[] = [];
     const seams: string[] = [];
@@ -112,12 +108,16 @@ const Quilt = memo(function Quilt({ n, regions, colors, uid }: { n: number; regi
     <svg className="quilt" viewBox={`-0.04 -0.04 ${n + 0.08} ${n + 0.08}`} preserveAspectRatio="none" aria-hidden="true">
       <TextureDefs uid={uid} />
       {parts.cells}
-      <path d={parts.grid} stroke="#4a3328" strokeOpacity={0.14} strokeWidth={0.02} strokeDasharray="0.05 0.05" fill="none" />
-      <path d={parts.stitches} stroke="#fffaf2" strokeOpacity={0.9} strokeWidth={0.035} strokeDasharray="0.085 0.065" strokeLinecap="round" fill="none" />
-      <path d={parts.seams} stroke="#4a3328" strokeOpacity={0.62} strokeWidth={0.07} strokeLinecap="square" fill="none" />
+      <path d={parts.grid} stroke="#2b2622" strokeOpacity={0.16} strokeWidth={0.02} strokeDasharray="0.05 0.05" fill="none" />
+      <path d={parts.stitches} stroke="#fbf9f4" strokeOpacity={0.85} strokeWidth={0.035} strokeDasharray="0.085 0.065" strokeLinecap="round" fill="none" />
+      <path d={parts.seams} stroke="#2b2622" strokeOpacity={0.9} strokeWidth={0.07} strokeLinecap="square" fill="none" />
     </svg>
   );
 });
+
+/** Each placed cat keeps its own small mood, picked from the cell. */
+const FACES: Expr[] = ["normal", "normal", "blep", "normal", "smug", "side", "normal", "big", "blank", "normal", "happy", "sus"];
+const faceFor = (i: number): Expr => FACES[(i * 7 + 3) % FACES.length]!;
 
 export interface BoardProps {
   n: number;
@@ -133,6 +133,8 @@ export interface BoardProps {
   /** cell indices that were just auto-crossed, for a soft fade-in */
   fresh?: Set<number>;
   won?: boolean;
+  /** a wrong move or a lost game: every cat on the board looks startled */
+  oops?: boolean;
   interactive?: boolean;
   onDown?: (cell: number) => void;
   onEnter?: (cell: number) => void;
@@ -194,7 +196,7 @@ export function Board(p: BoardProps) {
   return (
     <div
       ref={ref}
-      className={`board ${p.won ? "won" : ""} ${p.className ?? ""}`}
+      className={`board ${p.n >= 9 ? "dense" : ""} ${p.won ? "won" : ""} ${p.className ?? ""}`}
       style={{ ["--n" as string]: p.n }}
       {...handlers}
       role={p.interactive ? "grid" : undefined}
@@ -218,7 +220,7 @@ export function Board(p: BoardProps) {
               )}
               {m === CAT && (
                 <div className="token" style={{ animationDelay: p.won ? `${(i % p.n) * 60}ms` : undefined }}>
-                  <CatArt cat={p.catFor(p.regions[i]!)} blink />
+                  <CatArt cat={p.catFor(p.regions[i]!)} blink expr={p.won ? "squint" : p.oops ? "shock" : faceFor(i)} />
                 </div>
               )}
             </div>

@@ -80,7 +80,7 @@ export function Settings() {
       <div className="about">
         <LogoMark size={44} />
         <b>貓咪拼布 Purrquilt</b>
-        <span className="muted small">v1.0 · 原創貓咪與關卡 · 進度保存在空間</span>
+        <span className="muted small">v1.0 · 原創貓咪與關卡 · 可離線遊玩</span>
       </div>
 
       <Sheet open={howto} onClose={() => setHowto(false)} title="怎麼玩">

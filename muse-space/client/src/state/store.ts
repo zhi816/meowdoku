@@ -1,16 +1,20 @@
 /**
  * Tiny persisted store with a React hook. Everything the player owns lives
- * here: progress, daily streak, their cats and settings.
+ * here: progress, daily streak, their cats, stickers and settings.
  *
  * Space adaptation: the Claude PWA kept this in localStorage; here it is
  * loaded from and synced back to the space database (getState/saveState
  * actions), throttled so the per-second timer save doesn't spam the server,
- * with a flush when the page is hidden or closed.
+ * with a flush when the page is hidden or closed. Saves written by older
+ * versions (pastel cats, pre-rebalance level numbers, no sticker album)
+ * are migrated on load exactly as the PWA's load() did, then written back.
  */
 import { useSyncExternalStore } from "react";
 import { api } from "../api";
-import { DEFAULT_CAT, PRESETS, presetToStyle } from "../cats/presets";
+import { DEFAULT_CAT, PRESETS, migrateCat, presetToStyle } from "../cats/presets";
 import type { CatStyle } from "../cats/types";
+import { CHAPTERS, OLD_COUNTS } from "../data/chapters";
+import { grant, stickersFor } from "./stickers";
 
 export interface LevelResult {
   stars: number;
@@ -45,6 +49,12 @@ export interface State {
   settings: Settings;
   saved: SavedGame | null;
   seenUnlocks: number;
+  /** pose stickers owned, oldest first ("species:pose") */
+  stickers: string[];
+  /** stickers not yet looked at in the album */
+  newStickers: string[];
+  /** level numbering version: 2 = chapters rebalanced toward big boards */
+  layout: number;
 }
 
 function initial(): State {
@@ -65,7 +75,58 @@ function initial(): State {
     },
     saved: null,
     seenUnlocks: 0,
+    stickers: [],
+    newStickers: [],
+    layout: 2,
   };
+}
+
+/** Bring a save from any older version up to date (the PWA's load() logic). */
+export function migrateState(raw: unknown): State {
+  const base = initial();
+  if (!raw || typeof raw !== "object") return base;
+  const s = raw as Partial<State> & { cats?: (Partial<CatStyle> & { id: string; name: string })[] };
+  const out: State = {
+    ...base,
+    ...s,
+    v: 1,
+    settings: { ...base.settings, ...s.settings },
+    cats: s.cats?.length ? s.cats.map(migrateCat) : base.cats,
+    stickers: Array.isArray(s.stickers) ? s.stickers : [],
+    newStickers: s.newStickers ?? [],
+    layout: 2,
+  };
+  if ((s.layout ?? 1) < 2) {
+    out.levels = remapLevels(s.levels ?? {});
+    if (out.saved?.key.startsWith("level:")) out.saved = null;
+  }
+  if (!Array.isArray(s.stickers)) {
+    // saves from before the album: hand out what past clears would have earned
+    const prefer = mainCat(out).species;
+    let got: string[] = [];
+    for (const [k, r] of Object.entries(out.levels)) got = got.concat(grant(got, prefer, `level:${k}`, stickersFor(undefined, r.stars)));
+    for (const k of Object.keys(out.daily)) got = got.concat(grant(got, prefer, `daily:${k}`, 1));
+    out.stickers = got;
+    out.newStickers = got.slice(-6);
+  }
+  return out;
+}
+
+/** Old level numbers → new ones; a board keeps its place inside its chapter. */
+export function remapLevels(old: Record<string, LevelResult>): Record<string, LevelResult> {
+  const out: Record<string, LevelResult> = {};
+  let oldStart = 0;
+  let newStart = 0;
+  CHAPTERS.forEach((ch, c) => {
+    const oc = OLD_COUNTS[c] ?? 0;
+    for (let i = 0; i < Math.min(oc, ch.count); i++) {
+      const r = old[String(oldStart + i)];
+      if (r) out[String(newStart + i)] = r;
+    }
+    oldStart += oc;
+    newStart += ch.count;
+  });
+  return out;
 }
 
 let state: State = initial();
@@ -126,20 +187,16 @@ function scheduleSave() {
   }, wait);
 }
 
-/** Load the player state from the space database. Safe to call again to retry. */
+/** Load the player state from the space database, migrating old saves. Safe to call again to retry. */
 export async function initStore(): Promise<void> {
   setSyncStatus("loading");
   try {
     const { state: remote } = await api.getState({});
-    const base = initial();
-    state = {
-      ...base,
-      ...remote,
-      settings: { ...base.settings, ...remote.settings },
-      cats: remote.cats?.length ? remote.cats : base.cats,
-    };
+    state = migrateState(remote);
     hydrated = true;
-    dirty = false;
+    // persist the migration (new cats / remapped levels / retro stickers)
+    dirty = JSON.stringify(state) !== JSON.stringify(remote);
+    if (dirty) scheduleSave();
     listeners.forEach((l) => l());
     setSyncStatus("ready");
   } catch {
@@ -194,17 +251,32 @@ export function mainCat(s: State): CatStyle {
   return s.cats.find((c) => c.id === s.mainCat) ?? s.cats[0] ?? DEFAULT_CAT;
 }
 
-export function recordResult(kind: "levels" | "daily", key: string, stars: number, seconds: number) {
+/** Saves a clear and returns the stickers it earned. */
+export function recordResult(kind: "levels" | "daily", key: string, stars: number, seconds: number): string[] {
+  let earned: string[] = [];
   setState((s) => {
     const prev = s[kind][key];
     const next: LevelResult = {
       stars: Math.max(prev?.stars ?? 0, stars),
       best: prev && prev.best > 0 ? Math.min(prev.best, seconds) : seconds,
     };
+    const count = kind === "daily" ? (prev ? 0 : 1) : stickersFor(prev?.stars, stars);
+    earned = grant(s.stickers, mainCat(s).species, `${kind === "daily" ? "daily" : "level"}:${key}`, count);
     // saved-game keys are "level:<id>" / "daily:<date>" (see data/puzzles gameKey)
     const savedKey = `${kind === "levels" ? "level" : "daily"}:${key}`;
-    return { ...s, [kind]: { ...s[kind], [key]: next }, saved: s.saved?.key === savedKey ? null : s.saved };
+    return {
+      ...s,
+      [kind]: { ...s[kind], [key]: next },
+      saved: s.saved?.key === savedKey ? null : s.saved,
+      stickers: [...s.stickers, ...earned],
+      newStickers: [...s.newStickers, ...earned],
+    };
   });
+  return earned;
+}
+
+export function seeStickers() {
+  setState((s) => (s.newStickers.length ? { ...s, newStickers: [] } : s));
 }
 
 export function updateSettings(p: Partial<Settings>) {
@@ -212,7 +284,7 @@ export function updateSettings(p: Partial<Settings>) {
 }
 
 export function resetProgress() {
-  setState((s) => ({ ...initial(), cats: s.cats, mainCat: s.mainCat, settings: s.settings }));
+  setState((s) => ({ ...initial(), cats: s.cats, mainCat: s.mainCat, settings: s.settings, stickers: s.stickers }));
 }
 
 export function dailyStreak(s: State, today: string): number {

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buzz, sfx } from "../audio";
 import { CatArt } from "../cats/CatArt";
-import { ACCESSORY_NAMES, ACCESSORY_UNLOCK, PRESETS } from "../cats/presets";
+import { MOOD_POSES } from "../cats/poses";
+import { ACCESSORY_NAMES, ACCESSORY_UNLOCK, POSE_NAMES, PRESETS, SPECIES_NAMES } from "../cats/presets";
 import { Board } from "../components/Board";
 import { HeartIcon, Icon, StarIcon } from "../components/Icon";
 import { Sheet, Toggle, formatTime } from "../components/ui";
@@ -9,6 +10,7 @@ import { TOTAL_LEVELS } from "../data/chapters";
 import { DIFFICULTY_NAMES, gameKey, loadPuzzle, title, type GameRef } from "../data/puzzles";
 import { applyStep, makeSolver, newGrid, nextStep, shadowOf } from "../engine/solver";
 import { CAT, CROSS, EMPTY, type Mark } from "../engine/types";
+import { modelFor, parseSticker } from "../state/stickers";
 import { getState, mainCat, recordResult, setState, totalStars, updateSettings, useStore } from "../state/store";
 import { HowTo } from "./HowTo";
 
@@ -52,8 +54,32 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
   const [menu, setMenu] = useState(false);
   const [howto, setHowto] = useState(!getState().settings.tutorialDone);
   const [unlocks, setUnlocks] = useState<Unlock[]>([]);
+  const [earned, setEarned] = useState<string[]>([]);
   const [shake, setShake] = useState(false);
   const [lostHeart, setLostHeart] = useState(-1);
+  // the main cat's mood beside the board: idle poses, plus short reactions
+  const [reaction, setReaction] = useState<string | null>(null);
+  const [idleTick, setIdleTick] = useState(0);
+  const reactTimer = useRef(0);
+  const react = useCallback((pool: readonly string[], ms: number) => {
+    setReaction(pool[Math.floor(Math.random() * pool.length)]!);
+    window.clearTimeout(reactTimer.current);
+    reactTimer.current = window.setTimeout(() => setReaction(null), ms);
+  }, []);
+  useEffect(() => {
+    const t = window.setInterval(() => setIdleTick((i) => i + 1), 9000);
+    return () => {
+      window.clearInterval(t);
+      window.clearTimeout(reactTimer.current);
+    };
+  }, []);
+  const endPose = useMemo(() => {
+    const pool = status === "won" ? MOOD_POSES.clear : MOOD_POSES.lost;
+    return pool[(key.length + seconds) % pool.length]!;
+    // pick once when the game ends
+  }, [status, key]);
+  const idlePose = idleTick === 0 ? main.pose : MOOD_POSES.idle[(idleTick * 7 + key.length) % MOOD_POSES.idle.length]!;
+  const buddyPose = status !== "playing" ? endPose : (reaction ?? idlePose);
 
   const catFor = useCallback(
     (patch: number) => (settings.squad === "squad" && cats.length ? cats[patch % cats.length]! : main),
@@ -94,7 +120,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
       const before = totalStars(getState());
       const stars = Math.max(1, heartsRef.current);
       if (game.kind === "practice") setState((s) => ({ ...s, saved: null }));
-      else recordResult(game.kind === "daily" ? "daily" : "levels", game.id, stars, seconds);
+      else setEarned(recordResult(game.kind === "daily" ? "daily" : "levels", game.id, stars, seconds));
       const after = totalStars(getState());
       const got: Unlock[] = [];
       for (const p of PRESETS) if (p.unlock > before && p.unlock <= after) got.push({ kind: "cat", name: p.name });
@@ -129,6 +155,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
         sfx.cat();
         buzz(14);
         if (next.filter((m) => m === CAT).length === n) finishWin(next);
+        else react(["wave", "smug", "blep", "tilt", "snack", "hooray"], 1600);
       } else {
         const next = cur.slice();
         next[cell] = CROSS;
@@ -139,6 +166,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
         setTimeout(() => setWrong((w) => (w === cell ? null : w)), 900);
         sfx.wrong();
         buzz([30, 40, 30]);
+        react(MOOD_POSES.wrong, 2200);
         const left = heartsRef.current - 1;
         heartsRef.current = left;
         setHearts(left);
@@ -151,7 +179,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
         }
       }
     },
-    [n, regions, solution, commit, finishWin],
+    [n, regions, solution, commit, finishWin, react],
   );
 
   // ---- gestures: tap = ✕, drag = paint ✕, double-tap / long-press = cat
@@ -384,12 +412,18 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
           wrong={wrong}
           fresh={fresh}
           won={status === "won"}
+          oops={wrong !== null || status === "lost"}
           uid="main"
         />
         {status === "won" && <Confetti />}
       </div>
 
       <div className="hint-slot">
+        <span className="buddy" aria-hidden="true">
+          <span key={buddyPose} className="buddy-in">
+            <CatArt cat={main} variant="full" pose={buddyPose} />
+          </span>
+        </span>
         {hint ? (
           <div className="hint-card" role="status">
             <span className="hint-icon">
@@ -420,10 +454,10 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
           <span>清除 ✕</span>
         </button>
         <div className="mode-switch" role="radiogroup" aria-label="點擊模式">
-          <button role="radio" aria-label="標 ✕ 模式" aria-checked={mode === "mark"} className={mode === "mark" ? "on" : ""} onClick={() => setMode("mark")}>
+          <button role="radio" aria-checked={mode === "mark"} className={mode === "mark" ? "on" : ""} onClick={() => setMode("mark")}>
             <Icon name="cross" size={18} stroke={2.6} />
           </button>
-          <button role="radio" aria-label="放貓模式" aria-checked={mode === "cat"} className={mode === "cat" ? "on" : ""} onClick={() => setMode("cat")}>
+          <button role="radio" aria-checked={mode === "cat"} className={mode === "cat" ? "on" : ""} onClick={() => setMode("cat")}>
             <span className="mode-cat">
               <CatArt cat={main} />
             </span>
@@ -476,7 +510,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
           <div className="result-cats">
             {[0, 1, 2].map((k) => (
               <div key={k} className={`rc rc${k}`}>
-                <CatArt cat={catFor(k)} variant="full" />
+                <CatArt cat={catFor(k)} variant="full" pose={k === 1 ? endPose : MOOD_POSES.clear[(MOOD_POSES.clear.indexOf(endPose as never) + k * 3) % MOOD_POSES.clear.length]} />
               </div>
             ))}
           </div>
@@ -502,6 +536,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
               <b>{hintsUsed}</b>
             </div>
           </div>
+          {earned.length > 0 && <NewStickers ids={earned} />}
           {unlocks.length > 0 && (
             <div className="unlock-banner">
               <Icon name="sparkle" size={18} />
@@ -528,7 +563,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
       <Sheet open={showResult && status === "lost"} dismissable={false} className="result">
         <div className="result-hero">
           <div className="lost-cat">
-            <CatArt cat={{ ...main, eyes: "sleepy", mouth: "tiny" }} variant="full" />
+            <CatArt cat={main} variant="full" pose={endPose} />
           </div>
           <h2 className="result-title">愛心用完了</h2>
           <p className="muted center">貓咪們先去睡個午覺，休息一下再挑戰吧。</p>
@@ -546,6 +581,29 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
   );
 }
 
+function NewStickers({ ids }: { ids: string[] }) {
+  const cats = useStore((s) => s.cats);
+  const main = useStore(mainCat);
+  return (
+    <div className="new-stickers">
+      <div className="ns-label">得到新貼紙！</div>
+      <div className="ns-row">
+        {ids.map((id, i) => {
+          const { species, pose } = parseSticker(id);
+          return (
+            <div key={id} className="ns" style={{ animationDelay: `${700 + i * 260}ms`, ["--rot" as string]: `${i % 2 ? 5 : -6}deg` }}>
+              <span className="sticker-art">
+                <CatArt cat={modelFor(cats, main, species)} variant="full" pose={pose} />
+              </span>
+              <b>{SPECIES_NAMES[species]}・{POSE_NAMES[pose]}</b>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function Confetti() {
   const bits = useMemo(
     () =>
@@ -554,7 +612,7 @@ function Confetti() {
         delay: (i % 9) * 70,
         dur: 1100 + ((i * 53) % 700),
         kind: i % 3,
-        hue: ["#f48fb1", "#f6c443", "#8fc4b4", "#b48cf0", "#f6a04d"][i % 5],
+        hue: ["#e9b44c", "#d9573b", "#8fa58a", "#6f8fa8", "#2b2622"][i % 5],
         rot: (i * 47) % 360,
       })),
     [],
@@ -565,10 +623,8 @@ function Confetti() {
         <span
           key={i}
           className={`bit k${b.kind}`}
-          style={{ left: `${b.left}%`, animationDelay: `${b.delay}ms`, animationDuration: `${b.dur}ms`, color: b.hue, transform: `rotate(${b.rot}deg)` }}
-        >
-          {b.kind === 0 ? "♥" : b.kind === 1 ? "✦" : "●"}
-        </span>
+          style={{ left: `${b.left}%`, animationDelay: `${b.delay}ms`, animationDuration: `${b.dur}ms`, background: b.hue, transform: `rotate(${b.rot}deg)` }}
+        />
       ))}
     </div>
   );

@@ -18,8 +18,11 @@ const catStyleSchema = z.object({
   id: z.string().min(1).max(40),
   // may be momentarily empty while the player renames a cat
   name: z.string().max(12),
+  species: z.enum(["cat", "dog", "bunny", "bear", "hamster", "panda", "frog"]),
   face: z.enum(["mochi", "classic", "slender", "fluffy"]),
   ears: z.enum(["pointy", "round", "fold", "tufted"]),
+  /** pose id from the client's POSES list */
+  pose: z.string().min(1).max(40),
   /** 0 = baby-cute, 100 = mature-elegant */
   maturity: z.number().int().min(0).max(100),
   fur: hex,
@@ -28,37 +31,34 @@ const catStyleSchema = z.object({
     "solid",
     "tabby",
     "tuxedo",
+    "bicolor",
     "calico",
     "point",
     "cap",
     "patch",
-    "hearts",
-    "stars",
   ]),
   patternColor: hex,
   patternColor2: hex,
-  eyes: z.enum(["sparkle", "gem", "almond", "happy", "sleepy", "wink"]),
+  eyes: z.enum(["dot", "bean", "line", "happy", "sleepy", "wink"]),
   eyeColor: hex,
   eyeColor2: hex,
   mouth: z.enum(["omega", "smile", "tiny", "open", "fang"]),
-  nose: hex,
+  /** "none" in the doodle style; older saves kept a hex colour */
+  nose: z.string().max(20),
   blush: z.boolean(),
   lashes: z.boolean(),
   accessory: z.enum([
     "none",
-    "bow",
-    "flower",
-    "leaf",
     "bell",
-    "glasses",
-    "bowtie",
     "scarf",
+    "bowtie",
+    "bow",
+    "leaf",
+    "flower",
+    "glasses",
     "beret",
     "headphones",
-    "pearls",
-    "monocle",
     "crown",
-    "tiara",
     "witch",
   ]),
   accColor: hex,
@@ -99,76 +99,66 @@ const stateSchema = z.object({
   settings: settingsSchema,
   saved: savedGameSchema.nullable(),
   seenUnlocks: z.number().int().min(0).max(100000),
+  /** pose stickers owned, oldest first ("species:pose"); 7 species x 48 poses */
+  stickers: z.array(z.string().min(1).max(40)).max(336),
+  newStickers: z.array(z.string().min(1).max(40)).max(336),
+  /** level numbering version: 2 = chapters rebalanced toward big boards */
+  layout: z.number().int().min(1).max(99),
 });
 
 export type GameState = z.infer<typeof stateSchema>;
 
-/** Fresh-player state: the three starter cats （糰子 / 橘子 / 黑糖）. */
+/** Fresh-player state: the three starter animals （糰子 / 橘子 / 黑糖）, doodle style. */
 function initialState(): GameState {
   const base = {
+    species: "cat" as const,
     face: "classic" as const,
     ears: "pointy" as const,
-    maturity: 30,
-    fur: "#f7efe3",
-    muzzle: "#ffffff",
+    pose: "sit",
+    maturity: 25,
+    fur: "#fbfaf6",
+    muzzle: "#fbfaf6",
     pattern: "solid" as const,
-    patternColor: "#e59a52",
-    patternColor2: "#3b3236",
-    eyes: "sparkle" as const,
-    eyeColor: "#7cc3e8",
-    eyeColor2: "#7cc3e8",
+    patternColor: "#eba25c",
+    patternColor2: "#3b3634",
+    eyes: "dot" as const,
+    eyeColor: "#2b2622",
+    eyeColor2: "#2b2622",
     mouth: "omega" as const,
-    nose: "#f08a9c",
-    blush: true,
+    nose: "none",
+    blush: false,
     lashes: false,
     accessory: "none" as const,
-    accColor: "#f07f9a",
+    accColor: "#d9573b",
   };
   return {
     v: 1,
     levels: {},
     daily: {},
     cats: [
-      {
-        ...base,
-        id: "mochi",
-        name: "糰子",
-        face: "mochi",
-        ears: "round",
-        maturity: 8,
-        fur: "#fbf5ec",
-        accessory: "bow",
-        accColor: "#f48fb1",
-      },
+      { ...base, id: "mochi", name: "糰子", face: "mochi" as const, maturity: 5 },
       {
         ...base,
         id: "mikan",
         name: "橘子",
-        fur: "#f6b46b",
-        muzzle: "#fff4e6",
-        pattern: "tabby",
-        patternColor: "#df8a3c",
-        eyeColor: "#f2c14e",
-        eyeColor2: "#f2c14e",
-        accessory: "leaf",
-        accColor: "#8fc46b",
-        maturity: 22,
+        fur: "#f2bb7c",
+        pattern: "tabby" as const,
+        patternColor: "#d98b45",
+        pose: "loaf",
+        eyes: "line" as const,
+        maturity: 20,
       },
       {
         ...base,
         id: "kuro",
         name: "黑糖",
-        fur: "#3a3337",
-        muzzle: "#4a4247",
-        eyes: "gem",
-        eyeColor: "#f5d04f",
-        eyeColor2: "#f5d04f",
-        mouth: "tiny",
-        nose: "#d98c9a",
-        blush: false,
-        accessory: "bell",
-        accColor: "#e2556a",
-        maturity: 35,
+        pose: "sideeye",
+        fur: "#3a3533",
+        eyes: "bean" as const,
+        eyeColor: "#ecc94b",
+        eyeColor2: "#ecc94b",
+        mouth: "tiny" as const,
+        maturity: 30,
       },
     ],
     mainCat: "mochi",
@@ -183,16 +173,21 @@ function initialState(): GameState {
     },
     saved: null,
     seenUnlocks: 0,
+    stickers: [],
+    newStickers: [],
+    layout: 2,
   };
 }
 
 export const Actions = {
   getState: defineAction({
     description:
-      "Returns the saved 貓咪拼布 Purrquilt player state (level/daily stars and best times, cats, settings, in-progress game), creating a fresh one on first play.",
+      "Returns the saved 貓咪拼布 Purrquilt player state as stored (level/daily stars and best times, animals, stickers, settings, in-progress game; older saves keep their old shape for the client to migrate), creating a fresh one on first play.",
     request: z.object({}),
-    response: z.object({ state: stateSchema }),
-    async handler(ctx): Promise<{ state: GameState }> {
+    // Stored JSON may predate the current shape (pastel cats, no stickers);
+    // the client migrates it and saves it back through saveState.
+    response: z.object({ state: z.record(z.string(), z.unknown()) }),
+    async handler(ctx): Promise<{ state: Record<string, unknown> }> {
       const db = ctx.db<typeof schema>();
       const [row] = await db
         .select()
@@ -200,8 +195,14 @@ export const Actions = {
         .where(eq(schema.gameState.id, 1))
         .limit(1);
       if (row) {
-        const parsed = stateSchema.safeParse(JSON.parse(row.stateJson));
-        if (parsed.success) return { state: parsed.data };
+        try {
+          const parsed: unknown = JSON.parse(row.stateJson);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            return { state: parsed as Record<string, unknown> };
+          }
+        } catch {
+          /* corrupt row: fall through to a fresh state */
+        }
       }
       const state = initialState();
       await db
@@ -211,13 +212,13 @@ export const Actions = {
           target: schema.gameState.id,
           set: { stateJson: JSON.stringify(state), updatedAt: new Date() },
         });
-      return { state };
+      return { state: state as unknown as Record<string, unknown> };
     },
   }),
 
   saveState: defineAction({
     description:
-      "Saves the whole 貓咪拼布 Purrquilt player state (progress, stars, cats, settings, in-progress game) to the space database.",
+      "Saves the whole 貓咪拼布 Purrquilt player state (progress, stars, animals, stickers, settings, in-progress game) to the space database.",
     request: z.object({ state: stateSchema }),
     response: z.object({ ok: z.boolean() }),
     async handler(ctx, args) {

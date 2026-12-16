@@ -28,6 +28,7 @@ if (!rootEl) {
 // attribute on the outer div: the SDK styles select on
 // `.hatch-space-root[data-hatch-space-root]` to apply mobile safe-area
 // insets, correct viewport sizing, and the hosting header/chrome offsets.
+// (Space adaptation: no PWA/service worker — the shell hosts the game.)
 createRoot(rootEl).render(
   <StrictMode>
     <QueryClientProvider client={spaceQueryClient}>

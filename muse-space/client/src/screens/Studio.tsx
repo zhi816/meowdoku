@@ -5,51 +5,36 @@ import {
   ACCESSORY_NAMES,
   ACCESSORY_UNLOCK,
   ACC_COLORS,
+  EAR_NAMES,
   EYE_COLORS,
+  EYE_NAMES,
+  FACE_NAMES,
   FUR_COLORS,
+  MOUTH_NAMES,
   PATTERN_COLORS,
   PATTERN_NAMES,
   PRESETS,
+  SPECIES_NAMES,
   presetToStyle,
 } from "../cats/presets";
-import type { Accessory, CatStyle, Ears, Eyes, Face, Mouth, Pattern } from "../cats/types";
+import type { Accessory, CatStyle, Ears, Eyes, Face, Mouth, Pattern, Species } from "../cats/types";
+import { POSES as POSE_DEFS, type PoseGroup } from "../cats/poses";
 import { Icon, StarIcon } from "../components/Icon";
 import { Sheet, Toggle } from "../components/ui";
 import { setState, totalStars, useStore } from "../state/store";
 
-const TABS = ["範本", "臉型", "毛色", "花紋", "眼睛", "表情", "配件"] as const;
+const TABS = ["範本", "動物", "姿勢", "臉型", "毛色", "花紋", "表情", "配件"] as const;
 type Tab = (typeof TABS)[number];
 const MAX_CATS = 9;
 
-const FACES: [Face, string][] = [
-  ["mochi", "麻糬圓"],
-  ["classic", "經典"],
-  ["slender", "瓜子臉"],
-  ["fluffy", "蓬蓬毛"],
-];
-const EARS: [Ears, string][] = [
-  ["pointy", "尖耳"],
-  ["round", "圓耳"],
-  ["fold", "摺耳"],
-  ["tufted", "簇毛耳"],
-];
-const EYES: [Eyes, string][] = [
-  ["sparkle", "閃亮"],
-  ["gem", "星星"],
-  ["almond", "杏仁"],
-  ["happy", "笑瞇瞇"],
-  ["sleepy", "想睡"],
-  ["wink", "眨眼"],
-];
-const MOUTHS: [Mouth, string][] = [
-  ["omega", "ω 嘴"],
-  ["smile", "微笑"],
-  ["tiny", "小嘴"],
-  ["open", "開心"],
-  ["fang", "小虎牙"],
-];
-const NOSES = ["#f08a9c", "#e46b7f", "#d98c9a", "#c98aa0", "#9a6b5c", "#3a3337"];
-const MUZZLES = ["#ffffff", "#fff4e6", "#fbf3e8", "#f3e5d2", "#e4e8ef", "#4a4247", "#ffeef1"];
+const entries = <K extends string>(o: Record<K, string>) => Object.entries(o) as [K, string][];
+const SPECIES = entries<Species>(SPECIES_NAMES);
+const POSE_GROUPS: PoseGroup[] = ["日常", "有梗", "心情", "道具"];
+const FACES = entries<Face>(FACE_NAMES);
+const EARS = entries<Ears>(EAR_NAMES);
+const EYES = entries<Eyes>(EYE_NAMES);
+const MOUTHS = entries<Mouth>(MOUTH_NAMES);
+const MUZZLES = ["#fbfaf6", "#f2ece0", "#e9dcc8", "#d9c7ad", "#4a4442"];
 
 const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
 
@@ -96,6 +81,8 @@ export function Studio() {
     const eyeColor = pick(EYE_COLORS);
     const fur = pick(FUR_COLORS);
     update({
+      species: Math.random() < 0.7 ? "cat" : pick(SPECIES)[0],
+      pose: pick(POSE_DEFS).id,
       face: pick(FACES)[0],
       ears: pick(EARS)[0],
       maturity: Math.floor(Math.random() * 101),
@@ -105,11 +92,10 @@ export function Studio() {
       patternColor: pick(PATTERN_COLORS),
       patternColor2: pick(PATTERN_COLORS),
       eyes: pick(EYES)[0],
-      eyeColor,
-      eyeColor2: Math.random() < 0.12 ? pick(EYE_COLORS) : eyeColor,
+      eyeColor: fur === "#3a3533" || fur === "#6f6b69" ? pick(EYE_COLORS.slice(1)) : eyeColor,
+      eyeColor2: Math.random() < 0.08 ? pick(EYE_COLORS) : eyeColor,
       mouth: pick(MOUTHS)[0],
       blush: Math.random() < 0.6,
-      lashes: Math.random() < 0.4,
       accessory: pick(accs),
       accColor: pick(ACC_COLORS),
     });
@@ -135,7 +121,7 @@ export function Studio() {
 
       <div className="roster" role="listbox" aria-label="選擇貓咪">
         {cats.map((c) => (
-          <button key={c.id} role="option" aria-label={c.name || "貓咪"} aria-selected={c.id === cat.id} className={`roster-cat ${c.id === cat.id ? "sel" : ""}`} onClick={() => setSelId(c.id)}>
+          <button key={c.id} role="option" aria-selected={c.id === cat.id} className={`roster-cat ${c.id === cat.id ? "sel" : ""}`} onClick={() => setSelId(c.id)}>
             <CatArt cat={c} />
             {c.id === mainId && (
               <span className="main-badge" aria-label="主角">
@@ -227,12 +213,40 @@ export function Studio() {
           </div>
         )}
 
+        {tab === "動物" && (
+          <>
+            <Label>動物</Label>
+            <Tiles items={SPECIES} value={cat.species} render={(v) => ({ ...cat, species: v, accessory: "none" })} onPick={(v) => update({ species: v })} />
+          </>
+        )}
+
+        {tab === "姿勢" && (
+          <>
+            <p className="muted small pad">選一個當「{cat.name}」的招牌姿勢。玩的時候牠也會依心情換姿勢。共 {POSE_DEFS.length} 種。</p>
+            {POSE_GROUPS.map((g) => (
+              <div key={g}>
+                <Label>{g}</Label>
+                <Tiles
+                  items={POSE_DEFS.filter((p) => p.group === g).map((p) => [p.id, p.name] as [string, string])}
+                  value={cat.pose}
+                  render={(v) => ({ ...cat, pose: v })}
+                  onPick={(v) => {
+                    update({ pose: v });
+                    poke();
+                  }}
+                  full
+                />
+              </div>
+            ))}
+          </>
+        )}
+
         {tab === "臉型" && (
           <>
             <Label>臉型</Label>
             <Tiles items={FACES} value={cat.face} render={(v) => ({ ...cat, face: v, accessory: "none" })} onPick={(v) => update({ face: v })} />
-            <Label>耳朵</Label>
-            <Tiles items={EARS} value={cat.ears} render={(v) => ({ ...cat, ears: v, accessory: "none" })} onPick={(v) => update({ ears: v })} />
+            {cat.species === "cat" && <Label>耳朵</Label>}
+            {cat.species === "cat" && <Tiles items={EARS} value={cat.ears} render={(v) => ({ ...cat, ears: v, accessory: "none" })} onPick={(v) => update({ ears: v })} />}
           </>
         )}
 
@@ -242,8 +256,6 @@ export function Studio() {
             <Swatches colors={FUR_COLORS} value={cat.fur} onPick={(v) => update({ fur: v })} />
             <Label>嘴邊與肚子</Label>
             <Swatches colors={MUZZLES} value={cat.muzzle} onPick={(v) => update({ muzzle: v })} />
-            <Label>鼻子</Label>
-            <Swatches colors={NOSES} value={cat.nose} onPick={(v) => update({ nose: v })} />
           </>
         )}
 
@@ -272,7 +284,7 @@ export function Studio() {
           </>
         )}
 
-        {tab === "眼睛" && (
+        {tab === "表情" && (
           <>
             <Label>眼型</Label>
             <Tiles items={EYES} value={cat.eyes} render={(v) => ({ ...cat, eyes: v, accessory: "none" })} onPick={(v) => update({ eyes: v })} />
@@ -285,17 +297,6 @@ export function Studio() {
               <Toggle on={odd} label="異色瞳" onChange={(v) => update({ eyeColor2: v ? EYE_COLORS.find((c) => c !== cat.eyeColor)! : cat.eyeColor })} />
             </div>
             {odd && <Swatches colors={EYE_COLORS} value={cat.eyeColor2} onPick={(v) => update({ eyeColor2: v })} />}
-            <div className="row compact">
-              <span className="row-text">
-                <span className="row-label">睫毛</span>
-              </span>
-              <Toggle on={cat.lashes} label="睫毛" onChange={(v) => update({ lashes: v })} />
-            </div>
-          </>
-        )}
-
-        {tab === "表情" && (
-          <>
             <Label>嘴巴</Label>
             <Tiles items={MOUTHS} value={cat.mouth} render={(v) => ({ ...cat, mouth: v, accessory: "none" })} onPick={(v) => update({ mouth: v })} zoom />
             <div className="row compact">
@@ -369,6 +370,7 @@ function Tiles<T extends string>({
   onPick,
   locked,
   zoom,
+  full,
 }: {
   items: [T, string][];
   value: T;
@@ -376,6 +378,7 @@ function Tiles<T extends string>({
   onPick: (v: T) => void;
   locked?: (v: T) => number;
   zoom?: boolean;
+  full?: boolean;
 }) {
   return (
     <div className="tiles">
@@ -383,8 +386,8 @@ function Tiles<T extends string>({
         const need = locked?.(v) ?? 0;
         return (
           <button key={v} className={`tile ${v === value ? "on" : ""} ${need ? "locked" : ""}`} disabled={!!need} onClick={() => onPick(v)}>
-            <span className={`tv ${zoom ? "zoom" : ""}`}>
-              <CatArt cat={render(v)} />
+            <span className={`tv ${zoom ? "zoom" : ""} ${full ? "wide" : ""}`}>
+              <CatArt cat={render(v)} variant={full ? "full" : "bust"} />
             </span>
             <span className="tl">{need ? <><StarIcon size={10} />{need}</> : label}</span>
           </button>
