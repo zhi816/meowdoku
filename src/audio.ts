@@ -58,11 +58,75 @@ export const sfx = {
   },
 };
 
+/**
+ * iPhone has no Vibration API. Since iOS 18, Safari plays the system
+ * "selection" haptic when a native switch control (<input type=checkbox switch>)
+ * is toggled by a user gesture, so we keep a hidden one and click its label.
+ * Older iOS and other browsers simply ignore it.
+ */
+let iosSwitch: HTMLLabelElement | null = null;
+let lastIosTick = 0;
+
+function iosTick(times: number) {
+  try {
+    if (!iosSwitch) {
+      const label = document.createElement("label");
+      label.setAttribute("aria-hidden", "true");
+      label.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.setAttribute("switch", "");
+      input.tabIndex = -1;
+      label.appendChild(input);
+      document.body.appendChild(label);
+      iosSwitch = label;
+    }
+    const sw = iosSwitch;
+    for (let i = 0; i < times; i++) {
+      if (i === 0) sw.click();
+      else setTimeout(() => sw.click(), i * 90);
+    }
+  } catch {
+    /* no DOM */
+  }
+}
+
+const canVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+
 export function buzz(pattern: number | number[] = 8) {
   if (!getState().settings.haptics) return;
-  try {
-    navigator.vibrate?.(pattern);
-  } catch {
-    /* unsupported */
+  if (canVibrate) {
+    try {
+      navigator.vibrate(pattern);
+    } catch {
+      /* blocked */
+    }
+    return;
   }
+  // iOS: one tick for a tap, a double tick for patterns (mistakes, wins)
+  const now = performance.now();
+  if (now - lastIosTick < 45) return;
+  lastIosTick = now;
+  iosTick(Array.isArray(pattern) ? 2 : 1);
+}
+
+/** iOS keeps Web Audio silent until it is resumed inside a touch; do that on the first one. */
+export function unlockAudioOnFirstTouch() {
+  const unlock = () => {
+    if (!ctx && !getState().settings.sound) return;
+    const a = ac();
+    if (a && a.state === "suspended") void a.resume();
+    if (a) {
+      // play one silent sample: the most reliable unlock on older iOS
+      const b = a.createBuffer(1, 1, 22050);
+      const src = a.createBufferSource();
+      src.buffer = b;
+      src.connect(a.destination);
+      src.start(0);
+      window.removeEventListener("touchend", unlock, true);
+      window.removeEventListener("pointerup", unlock, true);
+    }
+  };
+  window.addEventListener("touchend", unlock, true);
+  window.addEventListener("pointerup", unlock, true);
 }

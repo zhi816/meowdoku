@@ -66,7 +66,7 @@ export function Settings() {
         <Row icon="sound" label="音效">
           <Toggle on={st.sound} onChange={(v) => updateSettings({ sound: v })} label="音效" />
         </Row>
-        <Row icon="vibrate" label="震動回饋" hint="支援的 Android 裝置">
+        <Row icon="vibrate" label="震動回饋" hint="iPhone（iOS 18 以上）與 Android">
           <Toggle on={st.haptics} onChange={(v) => updateSettings({ haptics: v })} label="震動" />
         </Row>
       </div>

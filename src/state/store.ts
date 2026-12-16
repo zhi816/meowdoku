@@ -66,7 +66,7 @@ function initial(): State {
 
 function load(): State {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = storage()?.getItem(KEY);
     if (!raw) return initial();
     const s = JSON.parse(raw) as State;
     const base = initial();
@@ -81,7 +81,16 @@ function load(): State {
   }
 }
 
-let state: State = typeof localStorage === "undefined" ? initial() : load();
+function storage(): Storage | null {
+  try {
+    // throws in some sandboxed frames and private modes
+    return typeof window !== "undefined" ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+let state: State = storage() ? load() : initial();
 const listeners = new Set<() => void>();
 
 export function getState(): State {
@@ -91,7 +100,7 @@ export function getState(): State {
 export function setState(fn: (s: State) => State) {
   state = fn(state);
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    storage()?.setItem(KEY, JSON.stringify(state));
   } catch {
     /* storage full or private mode: keep playing in memory */
   }

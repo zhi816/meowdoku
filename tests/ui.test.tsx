@@ -55,6 +55,8 @@ describe("app smoke test", () => {
     const wrong = p.solution[0] === 0 ? 1 : 0;
     act(() => tapCell(n, wrong));
     expect(screen.getByLabelText("剩下 2 顆愛心")).toBeTruthy();
+    // no Vibration API here (like iPhone): the hidden native switch gives the haptic tick
+    expect(document.querySelector('label[aria-hidden="true"] input[type="checkbox"][switch]')).toBeTruthy();
     for (let r = 0; r < n; r++) act(() => tapCell(n, r * n + p.solution[r]!));
     expect(document.querySelectorAll(".cell .token").length).toBe(n);
     expect(await screen.findByText(/下一關/, {}, { timeout: 2500 })).toBeTruthy();

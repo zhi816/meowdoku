@@ -29,6 +29,8 @@
   --font: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
   color-scheme: light;
 }
 
@@ -47,7 +49,31 @@ body {
   font-size: 15px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html,
+body {
+  /* no rubber-band of the whole page on iPhone; only .scroller scrolls */
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  width: 100%;
+  touch-action: manipulation;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+img,
+svg {
+  -webkit-user-drag: none;
 }
 
 body {
@@ -104,6 +130,8 @@ h3 {
   max-width: 460px;
   margin: 0 auto;
   height: 100%;
+  padding-left: var(--safe-l);
+  padding-right: var(--safe-r);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -112,6 +140,7 @@ h3 {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   padding-top: var(--safe-t);
 }
 .screen {
@@ -927,7 +956,8 @@ h3 {
   justify-content: center;
 }
 .board-area .board {
-  width: min(100%, calc(100dvh - 300px), 440px);
+  width: min(100%, calc(100vh - 300px), 440px);
+  width: min(100%, calc(100dvh - 300px - var(--safe-t) - var(--safe-b)), 440px);
 }
 .board-area.shake .board {
   animation: shake 0.4s ease;
@@ -1400,6 +1430,7 @@ h3 {
   border: 0;
   background: transparent;
   font: inherit;
+  font-size: 16px; /* 16px or iPhone zooms in on focus */
   font-weight: 700;
   font-size: 16px;
   color: var(--ink);
