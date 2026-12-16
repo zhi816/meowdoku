@@ -1040,19 +1040,46 @@ h3 {
 }
 
 .hint-slot {
-  min-height: 56px;
+  min-height: 60px;
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+.buddy {
+  flex: none;
+  width: 72px;
+  height: 60px;
+  display: flex;
+  align-items: flex-end;
   justify-content: center;
 }
+.buddy-in {
+  display: block;
+  width: 72px;
+  animation: buddy-pop 0.32s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transform-origin: 50% 100%;
+}
+@keyframes buddy-pop {
+  from {
+    transform: scale(0.82, 1.12);
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buddy-in {
+    animation: none;
+  }
+}
 .tip {
+  flex: 1;
   margin: 0;
   font-size: 12.5px;
-  color: var(--ink-3);
-  text-align: center;
+  line-height: 1.4;
+  color: var(--ink-2);
 }
 .hint-card {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;

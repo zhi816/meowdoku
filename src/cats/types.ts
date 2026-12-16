@@ -1,7 +1,27 @@
 export type Species = "cat" | "dog" | "bunny" | "bear" | "hamster" | "panda" | "frog";
 export type Face = "mochi" | "classic" | "slender" | "fluffy";
 export type Ears = "pointy" | "round" | "fold" | "tufted";
-export type Pose = "sit" | "loaf" | "lie" | "stretch";
+/** A pose id from POSES in poses.tsx (old saves used sit/loaf/lie/stretch, which still exist). */
+export type Pose = string;
+export type Expr =
+  | "normal"
+  | "happy"
+  | "blank"
+  | "side"
+  | "smug"
+  | "shock"
+  | "sleep"
+  | "cry"
+  | "angry"
+  | "blep"
+  | "dizzy"
+  | "dead"
+  | "sus"
+  | "squint"
+  | "big"
+  | "yawn"
+  | "tired"
+  | "shy";
 export type Pattern = "solid" | "tabby" | "tuxedo" | "bicolor" | "calico" | "point" | "cap" | "patch";
 export type Eyes = "dot" | "bean" | "line" | "happy" | "sleepy" | "wink";
 export type Mouth = "omega" | "smile" | "tiny" | "open" | "fang";

@@ -4,7 +4,7 @@
  */
 import { memo, useMemo, useRef, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { CatArt } from "../cats/CatArt";
-import type { CatStyle } from "../cats/types";
+import type { CatStyle, Expr } from "../cats/types";
 import { CAT, CROSS, type Mark } from "../engine/types";
 
 export const FABRICS = [
@@ -71,7 +71,7 @@ function TextureDefs({ uid }: { uid: string }) {
   );
 }
 
-const Quilt = memo(function Quilt({ n, regions, colors, uid }: { n: number; regions: number[]; colors: number[]; uid: string }) {
+export const Quilt = memo(function Quilt({ n, regions, colors, uid }: { n: number; regions: number[]; colors: number[]; uid: string }) {
   const parts = useMemo(() => {
     const cells: ReactNode[] = [];
     const seams: string[] = [];
@@ -115,6 +115,10 @@ const Quilt = memo(function Quilt({ n, regions, colors, uid }: { n: number; regi
   );
 });
 
+/** Each placed cat keeps its own small mood, picked from the cell. */
+const FACES: Expr[] = ["normal", "normal", "blep", "normal", "smug", "side", "normal", "big", "blank", "normal", "happy", "sus"];
+const faceFor = (i: number): Expr => FACES[(i * 7 + 3) % FACES.length]!;
+
 export interface BoardProps {
   n: number;
   regions: number[];
@@ -129,6 +133,8 @@ export interface BoardProps {
   /** cell indices that were just auto-crossed, for a soft fade-in */
   fresh?: Set<number>;
   won?: boolean;
+  /** a wrong move or a lost game: every cat on the board looks startled */
+  oops?: boolean;
   interactive?: boolean;
   onDown?: (cell: number) => void;
   onEnter?: (cell: number) => void;
@@ -214,7 +220,7 @@ export function Board(p: BoardProps) {
               )}
               {m === CAT && (
                 <div className="token" style={{ animationDelay: p.won ? `${(i % p.n) * 60}ms` : undefined }}>
-                  <CatArt cat={p.catFor(p.regions[i]!)} blink />
+                  <CatArt cat={p.catFor(p.regions[i]!)} blink expr={p.won ? "squint" : p.oops ? "shock" : faceFor(i)} />
                 </div>
               )}
             </div>

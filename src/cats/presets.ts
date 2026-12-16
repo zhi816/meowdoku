@@ -1,4 +1,5 @@
-import type { Accessory, CatStyle, Ears, Eyes, Face, Mouth, Pattern, Pose, Species } from "./types";
+import type { Accessory, CatStyle, Ears, Eyes, Face, Mouth, Pattern, Species } from "./types";
+import { POSES as POSE_LIST } from "./poses";
 
 type Preset = CatStyle & { unlock: number; tagline: string };
 
@@ -36,23 +37,23 @@ function cat(id: string, name: string, tagline: string, unlock: number, o: Parti
 export const PRESETS: Preset[] = [
   cat("mochi", "糰子", "白白一團", 0, { face: "mochi", maturity: 5 }),
   cat("mikan", "橘子", "愛曬太陽的橘貓", 0, { fur: "#f2bb7c", pattern: "tabby", patternColor: "#d98b45", pose: "loaf", eyes: "line", maturity: 20 }),
-  cat("kuro", "黑糖", "安靜的小黑貓", 0, { fur: "#3a3533", eyes: "bean", eyeColor: "#ecc94b", mouth: "tiny", maturity: 30 }),
-  cat("sanhua", "三花", "調皮的三花", 0, { pattern: "calico", patternColor: "#eba25c", patternColor2: "#47403d", eyes: "happy", maturity: 18 }),
+  cat("kuro", "黑糖", "安靜的小黑貓", 0, { pose: "sideeye", fur: "#3a3533", eyes: "bean", eyeColor: "#ecc94b", mouth: "tiny", maturity: 30 }),
+  cat("sanhua", "三花", "調皮的三花", 0, { pose: "blep", pattern: "calico", patternColor: "#eba25c", patternColor2: "#47403d", eyes: "happy", maturity: 18 }),
   cat("hui", "灰灰", "趴著不想動", 3, { fur: "#b9b8b6", pattern: "tabby", patternColor: "#8f8d8b", pose: "lie", eyes: "sleepy", mouth: "tiny", maturity: 25 }),
-  cat("latte", "奶茶", "暹羅色的小紳士", 6, { face: "slender", fur: "#efe5d3", pattern: "point", patternColor: "#7a6152", eyeColor: "#6f9fcf", mouth: "smile", maturity: 70 }),
-  cat("tux", "燕尾", "穿禮服的管家", 10, { fur: "#3a3533", muzzle: "#fbfaf6", pattern: "tuxedo", eyes: "bean", eyeColor: "#a5c46a", maturity: 60, accessory: "bowtie", accColor: "#d9573b" }),
+  cat("latte", "奶茶", "暹羅色的小紳士", 6, { pose: "tea", face: "slender", fur: "#efe5d3", pattern: "point", patternColor: "#7a6152", eyeColor: "#6f9fcf", mouth: "smile", maturity: 70 }),
+  cat("tux", "燕尾", "穿禮服的管家", 10, { pose: "smug", fur: "#3a3533", muzzle: "#fbfaf6", pattern: "tuxedo", eyes: "bean", eyeColor: "#a5c46a", maturity: 60, accessory: "bowtie", accColor: "#d9573b" }),
   cat("wang", "旺財", "憨厚的小狗", 12, { species: "dog", fur: "#e8c497", pattern: "patch", patternColor: "#b07a4e", mouth: "smile", maturity: 20 }),
   cat("tora", "小虎", "棕色虎斑冒險家", 15, { fur: "#8d7a6b", muzzle: "#fbfaf6", pattern: "bicolor", patternColor: "#5e4f45", ears: "tufted", mouth: "fang", maturity: 50 }),
-  cat("tutu", "兔兔", "長耳朵發呆中", 18, { species: "bunny", eyes: "dot", mouth: "tiny", blush: true, maturity: 10 }),
+  cat("tutu", "兔兔", "長耳朵發呆中", 18, { pose: "stare", species: "bunny", eyes: "dot", mouth: "tiny", blush: true, maturity: 10 }),
   cat("dou", "豆豆", "頭頂一塊灰", 20, { pattern: "cap", patternColor: "#8f8d8b", pose: "stretch", eyes: "line", maturity: 22 }),
-  cat("fold", "摺摺", "想睡覺的摺耳", 25, { face: "mochi", ears: "fold", fur: "#e3d2bb", pattern: "tabby", patternColor: "#c4a988", eyes: "sleepy", accessory: "scarf", accColor: "#5f8a8b", maturity: 12 }),
-  cat("xiong", "熊熊", "慢吞吞的熊", 28, { species: "bear", fur: "#b98c66", mouth: "smile", maturity: 30 }),
-  cat("blue", "藍莓", "藍灰色短毛", 32, { fur: "#8e97a6", eyeColor: "#e9b44c", mouth: "open", maturity: 40 }),
-  cat("cang", "倉倉", "臉頰塞滿瓜子", 36, { species: "hamster", fur: "#f0c98f", pattern: "bicolor", maturity: 5 }),
+  cat("fold", "摺摺", "想睡覺的摺耳", 25, { pose: "donut", face: "mochi", ears: "fold", fur: "#e3d2bb", pattern: "tabby", patternColor: "#c4a988", eyes: "sleepy", accessory: "scarf", accColor: "#5f8a8b", maturity: 12 }),
+  cat("xiong", "熊熊", "慢吞吞的熊", 28, { pose: "sitfat", species: "bear", fur: "#b98c66", mouth: "smile", maturity: 30 }),
+  cat("blue", "藍莓", "藍灰色短毛", 32, { pose: "box", fur: "#8e97a6", eyeColor: "#e9b44c", mouth: "open", maturity: 40 }),
+  cat("cang", "倉倉", "臉頰塞滿瓜子", 36, { pose: "snack", species: "hamster", fur: "#f0c98f", pattern: "bicolor", maturity: 5 }),
   cat("snow", "雪球", "長毛的大白", 42, { face: "fluffy", ears: "tufted", eyeColor: "#6f9fcf", eyeColor2: "#e9b44c", mouth: "tiny", maturity: 75 }),
-  cat("panda", "圓仔", "黑白分明", 48, { species: "panda", mouth: "tiny", maturity: 15 }),
-  cat("dot", "芝麻", "眼睛旁一塊黑", 55, { pattern: "patch", patternColor: "#47403d", eyes: "wink", pose: "loaf", maturity: 15 }),
-  cat("gua", "呱呱", "雨天最開心", 65, { species: "frog", fur: "#9cc28a", muzzle: "#e4efc9", pattern: "bicolor", mouth: "smile", maturity: 20 }),
+  cat("panda", "圓仔", "黑白分明", 48, { pose: "bellyup", species: "panda", mouth: "tiny", maturity: 15 }),
+  cat("dot", "芝麻", "眼睛旁一塊黑", 55, { pattern: "patch", patternColor: "#47403d", eyes: "wink", pose: "peek", maturity: 15 }),
+  cat("gua", "呱呱", "雨天最開心", 65, { pose: "hooray", species: "frog", fur: "#9cc28a", muzzle: "#e4efc9", pattern: "bicolor", mouth: "smile", maturity: 20 }),
 ];
 
 export const DEFAULT_CAT: CatStyle = (({ unlock: _u, tagline: _t, ...c }) => c)(PRESETS[0]!);
@@ -102,7 +103,7 @@ export const SPECIES_NAMES: Record<Species, string> = {
   frog: "青蛙",
 };
 
-export const POSE_NAMES: Record<Pose, string> = { sit: "坐著", loaf: "揣手", lie: "趴著", stretch: "伸懶腰" };
+export const POSE_NAMES: Record<string, string> = Object.fromEntries(POSE_LIST.map((p) => [p.id, p.name]));
 export const FACE_NAMES: Record<Face, string> = { mochi: "圓臉", classic: "標準", slender: "瘦臉", fluffy: "長毛" };
 export const EAR_NAMES: Record<Ears, string> = { pointy: "尖耳", round: "圓耳", fold: "摺耳", tufted: "簇毛" };
 export const EYE_NAMES: Record<Eyes, string> = { dot: "豆豆眼", bean: "直眼", line: "一字眼", happy: "笑眼", sleepy: "瞇眼", wink: "眨眼" };
@@ -132,7 +133,7 @@ const SPECIES = Object.keys(SPECIES_NAMES) as Species[];
 const PATTERNS = Object.keys(PATTERN_NAMES) as Pattern[];
 const EYES = Object.keys(EYE_NAMES) as Eyes[];
 const MOUTHS = Object.keys(MOUTH_NAMES) as Mouth[];
-const POSES = Object.keys(POSE_NAMES) as Pose[];
+const POSES = POSE_LIST.map((p) => p.id);
 const FACES = Object.keys(FACE_NAMES) as Face[];
 const EARS = Object.keys(EAR_NAMES) as Ears[];
 const ACCS = Object.keys(ACCESSORY_NAMES) as Accessory[];

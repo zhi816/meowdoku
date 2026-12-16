@@ -13,23 +13,23 @@ import {
   MOUTH_NAMES,
   PATTERN_COLORS,
   PATTERN_NAMES,
-  POSE_NAMES,
   PRESETS,
   SPECIES_NAMES,
   presetToStyle,
 } from "../cats/presets";
-import type { Accessory, CatStyle, Ears, Eyes, Face, Mouth, Pattern, Pose, Species } from "../cats/types";
+import type { Accessory, CatStyle, Ears, Eyes, Face, Mouth, Pattern, Species } from "../cats/types";
+import { POSES as POSE_DEFS, type PoseGroup } from "../cats/poses";
 import { Icon, StarIcon } from "../components/Icon";
 import { Sheet, Toggle } from "../components/ui";
 import { setState, totalStars, useStore } from "../state/store";
 
-const TABS = ["範本", "動物", "臉型", "毛色", "花紋", "表情", "配件"] as const;
+const TABS = ["範本", "動物", "姿勢", "臉型", "毛色", "花紋", "表情", "配件"] as const;
 type Tab = (typeof TABS)[number];
 const MAX_CATS = 9;
 
 const entries = <K extends string>(o: Record<K, string>) => Object.entries(o) as [K, string][];
 const SPECIES = entries<Species>(SPECIES_NAMES);
-const POSES = entries<Pose>(POSE_NAMES);
+const POSE_GROUPS: PoseGroup[] = ["日常", "有梗", "心情", "道具"];
 const FACES = entries<Face>(FACE_NAMES);
 const EARS = entries<Ears>(EAR_NAMES);
 const EYES = entries<Eyes>(EYE_NAMES);
@@ -82,7 +82,7 @@ export function Studio() {
     const fur = pick(FUR_COLORS);
     update({
       species: Math.random() < 0.7 ? "cat" : pick(SPECIES)[0],
-      pose: pick(POSES)[0],
+      pose: pick(POSE_DEFS).id,
       face: pick(FACES)[0],
       ears: pick(EARS)[0],
       maturity: Math.floor(Math.random() * 101),
@@ -217,8 +217,27 @@ export function Studio() {
           <>
             <Label>動物</Label>
             <Tiles items={SPECIES} value={cat.species} render={(v) => ({ ...cat, species: v, accessory: "none" })} onPick={(v) => update({ species: v })} />
-            <Label>姿勢</Label>
-            <Tiles items={POSES} value={cat.pose} render={(v) => ({ ...cat, pose: v, accessory: "none" })} onPick={(v) => update({ pose: v })} full />
+          </>
+        )}
+
+        {tab === "姿勢" && (
+          <>
+            <p className="muted small pad">選一個當「{cat.name}」的招牌姿勢。玩的時候牠也會依心情換姿勢。共 {POSE_DEFS.length} 種。</p>
+            {POSE_GROUPS.map((g) => (
+              <div key={g}>
+                <Label>{g}</Label>
+                <Tiles
+                  items={POSE_DEFS.filter((p) => p.group === g).map((p) => [p.id, p.name] as [string, string])}
+                  value={cat.pose}
+                  render={(v) => ({ ...cat, pose: v })}
+                  onPick={(v) => {
+                    update({ pose: v });
+                    poke();
+                  }}
+                  full
+                />
+              </div>
+            ))}
           </>
         )}
 

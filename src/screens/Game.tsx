@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buzz, sfx } from "../audio";
 import { CatArt } from "../cats/CatArt";
+import { MOOD_POSES } from "../cats/poses";
 import { ACCESSORY_NAMES, ACCESSORY_UNLOCK, PRESETS } from "../cats/presets";
 import { Board } from "../components/Board";
 import { HeartIcon, Icon, StarIcon } from "../components/Icon";
@@ -54,6 +55,29 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
   const [unlocks, setUnlocks] = useState<Unlock[]>([]);
   const [shake, setShake] = useState(false);
   const [lostHeart, setLostHeart] = useState(-1);
+  // the main cat's mood beside the board: idle poses, plus short reactions
+  const [reaction, setReaction] = useState<string | null>(null);
+  const [idleTick, setIdleTick] = useState(0);
+  const reactTimer = useRef(0);
+  const react = useCallback((pool: readonly string[], ms: number) => {
+    setReaction(pool[Math.floor(Math.random() * pool.length)]!);
+    window.clearTimeout(reactTimer.current);
+    reactTimer.current = window.setTimeout(() => setReaction(null), ms);
+  }, []);
+  useEffect(() => {
+    const t = window.setInterval(() => setIdleTick((i) => i + 1), 9000);
+    return () => {
+      window.clearInterval(t);
+      window.clearTimeout(reactTimer.current);
+    };
+  }, []);
+  const endPose = useMemo(() => {
+    const pool = status === "won" ? MOOD_POSES.clear : MOOD_POSES.lost;
+    return pool[(key.length + seconds) % pool.length]!;
+    // pick once when the game ends
+  }, [status, key]);
+  const idlePose = idleTick === 0 ? main.pose : MOOD_POSES.idle[(idleTick * 7 + key.length) % MOOD_POSES.idle.length]!;
+  const buddyPose = status !== "playing" ? endPose : (reaction ?? idlePose);
 
   const catFor = useCallback(
     (patch: number) => (settings.squad === "squad" && cats.length ? cats[patch % cats.length]! : main),
@@ -129,6 +153,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
         sfx.cat();
         buzz(14);
         if (next.filter((m) => m === CAT).length === n) finishWin(next);
+        else react(["wave", "smug", "blep", "tilt", "snack", "hooray"], 1600);
       } else {
         const next = cur.slice();
         next[cell] = CROSS;
@@ -139,6 +164,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
         setTimeout(() => setWrong((w) => (w === cell ? null : w)), 900);
         sfx.wrong();
         buzz([30, 40, 30]);
+        react(MOOD_POSES.wrong, 2200);
         const left = heartsRef.current - 1;
         heartsRef.current = left;
         setHearts(left);
@@ -151,7 +177,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
         }
       }
     },
-    [n, regions, solution, commit, finishWin],
+    [n, regions, solution, commit, finishWin, react],
   );
 
   // ---- gestures: tap = ✕, drag = paint ✕, double-tap / long-press = cat
@@ -384,12 +410,18 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
           wrong={wrong}
           fresh={fresh}
           won={status === "won"}
+          oops={wrong !== null || status === "lost"}
           uid="main"
         />
         {status === "won" && <Confetti />}
       </div>
 
       <div className="hint-slot">
+        <span className="buddy" aria-hidden="true">
+          <span key={buddyPose} className="buddy-in">
+            <CatArt cat={main} variant="full" pose={buddyPose} />
+          </span>
+        </span>
         {hint ? (
           <div className="hint-card" role="status">
             <span className="hint-icon">
@@ -476,7 +508,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
           <div className="result-cats">
             {[0, 1, 2].map((k) => (
               <div key={k} className={`rc rc${k}`}>
-                <CatArt cat={catFor(k)} variant="full" />
+                <CatArt cat={catFor(k)} variant="full" pose={k === 1 ? endPose : MOOD_POSES.clear[(MOOD_POSES.clear.indexOf(endPose as never) + k * 3) % MOOD_POSES.clear.length]} />
               </div>
             ))}
           </div>
@@ -528,7 +560,7 @@ export function Game({ game, onExit, onNext }: { game: GameRef; onExit: () => vo
       <Sheet open={showResult && status === "lost"} dismissable={false} className="result">
         <div className="result-hero">
           <div className="lost-cat">
-            <CatArt cat={{ ...main, eyes: "sleepy", mouth: "tiny" }} variant="full" />
+            <CatArt cat={main} variant="full" pose={endPose} />
           </div>
           <h2 className="result-title">愛心用完了</h2>
           <p className="muted center">貓咪們先去睡個午覺，休息一下再挑戰吧。</p>
